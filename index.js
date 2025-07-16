@@ -7,7 +7,7 @@ dotenv.config();
 
 var admin = require("firebase-admin");
 
-var serviceAccount = require("./admin-key.json");
+var serviceAccount = require("./admis key.json");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
@@ -15,17 +15,20 @@ admin.initializeApp({
 
 
 
+
 // const serviceAccount = require("./admin-key.json");
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+const uri = "mongodb+srv://missionSCIC:7nGr77dc7KXybfFs@cluster0.twxc25c.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
+// Create a MongoClient with a MongoClientOptions object to set the Stable API version
 
 // MongoDB Connection
-const client = new MongoClient(process.env.MONGODB_URI, {
+const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
@@ -47,7 +50,7 @@ const verifyFirebaseToken = async (req, res, next) => {
   const idToken = authHeader.split(' ')[1];
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await admin.auth().verifyIdToken(idToken);.0
     req.firebaseUser = decodedToken; // You can access user info like uid, email, etc.
     next();
   } catch (error) {
@@ -60,8 +63,12 @@ const verifyFirebaseToken = async (req, res, next) => {
 async function run() {
   try {
     await client.connect();
-    const db = client.db("db_name");
-    const events = db.collection("collection");
+    const db = client.db("coffeeDb");
+    const events = db.collection("coffees");
+    app.get('/a',async(req,res)=>{
+      const result = await events.find().toArray()
+      res.send(result)
+    })
   } finally {
   }
 }
@@ -85,8 +92,15 @@ run().catch(console.dir);
 // Root route
 
 
-app.get("/", verifyFirebaseToken, async (req, res) => {
-console.log(req.firebaseUser);
+app.get("/",  async (req, res) => {
+// console.log(req.headers?.authorization?.split(' ')[1]);
+// const token = req.headers?.authorization?.split(' ')[1]
+//    console.log("🚀 ~ app.get ~ headers:", headers)
+//    const decodedToken = await admin.auth().verifyIdToken(token);
+//     req.user = decodedToken; 
+//     console.log(decodedToken);
+//     console.log(req.user.email);
+    
 
   res.send("Server is running!");
 });
