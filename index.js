@@ -7,7 +7,7 @@ dotenv.config();
 
 var admin = require("firebase-admin");
 
-var serviceAccount = require("./admis key.json");
+var serviceAccount = require("./admis-key.json");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
@@ -24,11 +24,11 @@ const PORT = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
-const uri = "mongodb+srv://missionSCIC:7nGr77dc7KXybfFs@cluster0.twxc25c.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
+
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 
 // MongoDB Connection
-const client = new MongoClient(uri, {
+const client = new MongoClient(process.env.MONGODB_URI, {
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
@@ -63,10 +63,35 @@ const verifyFirebaseToken = async (req, res, next) => {
 async function run() {
   try {
     await client.connect();
-    const db = client.db("coffeeDb");
-    const events = db.collection("coffees");
-    app.get('/a',async(req,res)=>{
-      const result = await events.find().toArray()
+    // const db = client.db("coffeeDb");
+    // const events = db.collection("coffees");
+    const foodCollection = client.db('foodDb').collection('foods')
+// featured section
+app.get('/foods',async(req,res)=>{
+  const payload =await foodCollection.find({status:'Available'}).sort({quantity:-1}).toArray()
+  res.send(payload)
+})
+// available section
+app.get('/availableFoods',async(req,res)=>{
+  const result = await foodCollection.find({status:'Available'}).sort({expire:1}).toArray()
+  res.send(result)
+})
+// details section
+app.get('/foods/:id',async(req,res)=>{
+  const id = req.params.id
+  console.log(id);
+  const query = {_id: new ObjectId(id)}
+  const result = await foodCollection.findOne(query)
+  res.send(result)
+  
+})
+// data email wise
+  
+    app.post('/foods',async(req,res)=>{
+      // console.log(req.body);
+      
+      const data = req.body
+      const result = await foodCollection.insertOne(data)
       res.send(result)
     })
   } finally {
@@ -92,7 +117,7 @@ run().catch(console.dir);
 // Root route
 
 
-app.get("/",  async (req, res) => {
+app.get("/", (req, res) => {
 // console.log(req.headers?.authorization?.split(' ')[1]);
 // const token = req.headers?.authorization?.split(' ')[1]
 //    console.log("🚀 ~ app.get ~ headers:", headers)
