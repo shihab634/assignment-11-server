@@ -86,10 +86,33 @@ app.get('/foods/:id',async(req,res)=>{
   
 })
 // data email wise
-  
+app.get('/email',async(req,res)=>{
+  const email = req.query.email
+  const query ={donorEmail:email}
+  const result = await foodCollection.find(query).toArray()
+  res.send(result)
+})
+  // update data
+  app.patch('/update/:id',async(req,res)=>{
+    const id = req.params.id
+    // console.log(id,req.body);
+    const filter = {_id: new ObjectId(id)}
+    const updatedDoc ={
+      $set:req.body
+    }
+    const result = await foodCollection.updateOne(filter,updatedDoc)
+    res.send(result)
+    
+  })
+  // delete 
+  app.delete('/delete/:id',async(req,res)=>{
+    const id = req.params.id
+    const query = {_id: new ObjectId(id)}
+    const result = await foodCollection.deleteOne(query)
+    res.send(result)
+  })
     app.post('/foods',async(req,res)=>{
-      // console.log(req.body);
-      
+      // console.log(req.body);  
       const data = req.body
       const result = await foodCollection.insertOne(data)
       res.send(result)
