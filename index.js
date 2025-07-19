@@ -1,7 +1,12 @@
 const express = require("express");
 const cors = require("cors");
-
-const { MongoClient, ServerApiVersion, ObjectId, ChangeStream } = require("mongodb");
+const cookieParser = require("cookie-parser");
+const {
+  MongoClient,
+  ServerApiVersion,
+  ObjectId,
+  ChangeStream,
+} = require("mongodb");
 const dotenv = require("dotenv");
 dotenv.config();
 
@@ -10,11 +15,8 @@ var admin = require("firebase-admin");
 var serviceAccount = require("./admis-key.json");
 
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
 });
-
-
-
 
 // const serviceAccount = require("./admin-key.json");
 
@@ -22,8 +24,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: ["http://localhost:5173"],
+    credentials: true,
+  })
+);
 app.use(express.json());
+app.use(cookieParser());
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 
@@ -31,92 +39,149 @@ app.use(express.json());
 const client = new MongoClient(process.env.MONGODB_URI, {
   serverApi: {
     version: ServerApiVersion.v1,
-    strict: true,
+    strict: false,
     deprecationErrors: true,
   },
 });
 
-
 // middleware/auth.js
-
 
 const verifyFirebaseToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Unauthorized: No token provided' });
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Unauthorized: No token provided" });
   }
 
-  const idToken = authHeader.split(' ')[1];
+  const idToken = authHeader.split(" ")[1];
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(idToken);.0
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
     req.firebaseUser = decodedToken; // You can access user info like uid, email, etc.
+    console.log(decodedToken);
+
     next();
   } catch (error) {
-    return res.status(401).json({ message: 'Unauthorized: Invalid token from catch' });
+    return res
+      .status(401)
+      .json({ message: "Unauthorized: Invalid token from catch" });
   }
 };
-
-
 
 async function run() {
   try {
     await client.connect();
     // const db = client.db("coffeeDb");
     // const events = db.collection("coffees");
-    const foodCollection = client.db('foodDb').collection('foods')
-// featured section
-app.get('/foods',async(req,res)=>{
-  const payload =await foodCollection.find({status:'Available'}).sort({quantity:-1}).toArray()
-  res.send(payload)
-})
-// available section
-app.get('/availableFoods',async(req,res)=>{
-  const result = await foodCollection.find({status:'Available'}).sort({expire:1}).toArray()
-  res.send(result)
-})
-// details section
-app.get('/foods/:id',async(req,res)=>{
-  const id = req.params.id
-  console.log(id);
-  const query = {_id: new ObjectId(id)}
-  const result = await foodCollection.findOne(query)
-  res.send(result)
-  
-})
-// data email wise
-app.get('/email',async(req,res)=>{
-  const email = req.query.email
-  const query ={donorEmail:email}
-  const result = await foodCollection.find(query).toArray()
-  res.send(result)
-})
-  // update data
-  app.patch('/update/:id',async(req,res)=>{
-    const id = req.params.id
-    // console.log(id,req.body);
-    const filter = {_id: new ObjectId(id)}
-    const updatedDoc ={
-      $set:req.body
-    }
-    const result = await foodCollection.updateOne(filter,updatedDoc)
-    res.send(result)
-    
-  })
-  // delete 
-  app.delete('/delete/:id',async(req,res)=>{
-    const id = req.params.id
-    const query = {_id: new ObjectId(id)}
-    const result = await foodCollection.deleteOne(query)
-    res.send(result)
-  })
-    app.post('/foods',async(req,res)=>{
-      // console.log(req.body);  
-      const data = req.body
-      const result = await foodCollection.insertOne(data)
-      res.send(result)
-    })
+    const foodCollection = client.db("foodDb").collection("foods");
+    // featured section
+    app.get("/foods", async (req, res) => {
+      const payload = await foodCollection
+        .find({ status: "Available" })
+        .sort({ quantity: -1 })
+        .toArray();
+      res.send(payload);
+    });
+    // available section
+    app.get("/availableFoods", async (req, res) => {
+      const result = await foodCollection
+        .find({ status: "Available" })
+        .sort({ expire: 1 })
+        .toArray();
+      res.send(result);
+    });
+    // details section
+    app.get("/foods/:id", async (req, res) => {
+      const id = req.params.id;
+      console.log(id);
+      const query = { _id: new ObjectId(id) };
+      const result = await foodCollection.findOne(query);
+      res.send(result);
+    });
+    // data email wise
+    app.get("/email", async (req, res) => {
+      const email = req.query.email;
+      // if(email != req.firebaseUser)
+      const query = { donorEmail: email };
+      const result = await foodCollection.find(query).toArray();
+      res.send(result);
+    });
+    // update data
+    app.patch("/update/:id", async (req, res) => {
+      const id = req.params.id;
+      // console.log(id,req.body);
+      const filter = { _id: new ObjectId(id) };
+      const updatedDoc = {
+        $set: req.body,
+      };
+      const result = await foodCollection.updateOne(filter, updatedDoc);
+      res.send(result);
+    });
+    // delete
+    app.delete("/delete/:id", async (req, res) => {
+      const id = req.params.id;
+      // console.log(id);
+
+      const query = { _id: new ObjectId(id) };
+      const result = await foodCollection.deleteOne(query);
+      res.send(result);
+    });
+    app.post("/foods", async (req, res) => {
+      // console.log(req.body);
+      const data = req.body;
+      const result = await foodCollection.insertOne(data);
+      res.send(result);
+    });
+    // status update
+    app.post("/request/:id", async (req, res) => {
+      const id = req.params.id;
+      console.log(id, req.body);
+      const query = { _id: new ObjectId(id) };
+      const updatedDoc = {
+        $set: req.body,
+      };
+      const result = await foodCollection.updateOne(query, updatedDoc);
+      res.send(result);
+    });
+    // myRequested api
+    app.get("/request", async (req, res) => {
+      const email = req.query.email;
+      console.log(email);
+      const result = await foodCollection
+        .find({ requestorEmail: email, status: "Requested" })
+        .toArray();
+      res.send(result);
+    });
+    // donor api
+    app.get("/donorEmail", async (req, res) => {
+      const allDocs = await foodCollection
+        .find(
+          {},
+          { projection: { donorEmail: 1, _id: 0, donorName: 1, donorImage: 1 } }
+        )
+        .toArray();
+      // const allDoc = await foodCollection.find({},{projection:{donorName:1,_id:0}}).toArray()
+      // const email = await foodCollection.distinct("donorEmail")
+      const uniqueDonors = [];
+      const seenEmails = new Set();
+
+      for (const doc of allDocs) {
+        if (!seenEmails.has(doc.donorEmail)) {
+          seenEmails.add(doc.donorEmail);
+          uniqueDonors.push(doc);
+        }
+      }
+      // console.log(uniqueDonors);
+      res.send(uniqueDonors);
+    });
+    app.get("/donorName", async (req, res) => {
+      const result = await foodCollection.distinct("donorName");
+      res.send(result);
+    });
+    app.get("/donorImage", async (req, res) => {
+      const result = await foodCollection.distinct("donorImage");
+      res.send(result);
+    });
   } finally {
   }
 }
@@ -139,26 +204,21 @@ run().catch(console.dir);
 
 // Root route
 
-
 app.get("/", (req, res) => {
-// console.log(req.headers?.authorization?.split(' ')[1]);
-// const token = req.headers?.authorization?.split(' ')[1]
-//    console.log("🚀 ~ app.get ~ headers:", headers)
-//    const decodedToken = await admin.auth().verifyIdToken(token);
-//     req.user = decodedToken; 
-//     console.log(decodedToken);
-//     console.log(req.user.email);
-    
+  // console.log(req.headers?.authorization?.split(' ')[1]);
+  // const token = req.headers?.authorization?.split(' ')[1]
+  //    console.log("🚀 ~ app.get ~ headers:", headers)
+  //    const decodedToken = await admin.auth().verifyIdToken(token);
+  //     req.user = decodedToken;
+  //     console.log(decodedToken);
+  //     console.log(req.user.email);
 
   res.send("Server is running!");
 });
 
-
-
 app.listen(PORT, () => {
   console.log(`Server is listening on port ${PORT}`);
 });
-
 
 /*
 1. send token from client side
