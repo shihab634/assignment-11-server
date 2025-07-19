@@ -58,7 +58,7 @@ const verifyFirebaseToken = async (req, res, next) => {
   try {
     const decodedToken = await admin.auth().verifyIdToken(idToken);
     req.firebaseUser = decodedToken; // You can access user info like uid, email, etc.
-    console.log(decodedToken);
+    // console.log(decodedToken);
 
     next();
   } catch (error) {
@@ -93,7 +93,7 @@ async function run() {
     // details section
     app.get("/foods/:id", async (req, res) => {
       const id = req.params.id;
-      console.log(id);
+      // console.log(id);
       const query = { _id: new ObjectId(id) };
       const result = await foodCollection.findOne(query);
       res.send(result);
@@ -135,7 +135,7 @@ async function run() {
     // status update
     app.post("/request/:id", async (req, res) => {
       const id = req.params.id;
-      console.log(id, req.body);
+      // console.log(id, req.body);
       const query = { _id: new ObjectId(id) };
       const updatedDoc = {
         $set: req.body,
@@ -146,7 +146,7 @@ async function run() {
     // myRequested api
     app.get("/request", async (req, res) => {
       const email = req.query.email;
-      console.log(email);
+      // console.log(email);
       const result = await foodCollection
         .find({ requestorEmail: email, status: "Requested" })
         .toArray();
